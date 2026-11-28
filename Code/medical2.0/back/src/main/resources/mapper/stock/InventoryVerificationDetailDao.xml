@@ -308,6 +308,12 @@
             )
         </foreach>
     </insert>
+    <!-- DS774: saveStuff tung chua cha INSERT — cau lenh goc (tu initial
+         commit) lap lai toan bo tieu de INSERT ... VALUES long ben trong
+         menh de VALUES, MySQL bao SQLSyntaxError gan 'INSERT INTO ...'
+         thu hai, GlobalExceptionHandler DS94 chuyen thanh 400 nen moi
+         phieu kiem ke vat tu (UI: nut vat tu -> save/0/1) deu that bai.
+         Bo khoi INSERT lap; giu nguyen cac gia tri foreach. -->
     <insert id="saveStuff">
         INSERT INTO inventory_verification_detail(
         id,
@@ -326,23 +332,6 @@
         profit_and_loss_price,
         medicinal_storage_id
         ) VALUES
-            INSERT INTO inventory_verification_detail(
-            id,
-            company_id,
-            inventory_verification_id,
-            drug_id,
-            stuff_id,
-            current_inventory,
-            check_inventory,
-            profit_and_loss,
-            create_by,
-            create_date,
-            update_by,
-            update_date,
-            remarks,
-            profit_and_loss_price,
-            medicinal_storage_id
-            ) VALUES
             <foreach collection="medicinalStorageControls" item="item" separator=",">
                 (
                 #{item.inventoryVerificationDetailId},
