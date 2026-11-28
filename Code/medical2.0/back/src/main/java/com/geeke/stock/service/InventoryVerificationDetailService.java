@@ -173,7 +173,14 @@ public class InventoryVerificationDetailService extends CrudService<InventoryVer
                 medicinalStorageControl.setInventoryVerificationDetailId(IdGen.uuid());
                 medicinalStorageControl.setStorageStock(medicinalStorageControl.getStorageStock().subtract((medicinalStorageControl.getUsedStock().add(medicinalStorageControl.getReimburseStock()))));
             }
-            this.dao.saveDrug(medicinalStorageControls);
+            // DS775 C2: danh sach rong (khong co dong ton kho thuoc) thi
+            // bo qua dao.saveDrug: <foreach> rong tao "INSERT ...
+            // VALUES" khong co tuple -> SQLSyntaxError (400 qua DS94,
+            // cung loi nhu DS146 C o CrudService.bulkInsert). Phieu cha
+            // da luu o tren, tra ve phieu rong hop le thay vi loi.
+            if (!CollectionUtils.isEmpty(medicinalStorageControls)) {
+                this.dao.saveDrug(medicinalStorageControls);
+            }
         }
     }
 
@@ -424,7 +431,14 @@ public class InventoryVerificationDetailService extends CrudService<InventoryVer
                 medicinalStorageControl.setInventoryVerificationDetailId(IdGen.uuid());
                 medicinalStorageControl.setStorageStock(medicinalStorageControl.getStorageStock().subtract((medicinalStorageControl.getUsedStock().add(medicinalStorageControl.getReimburseStock()))));
             }
-            this.dao.saveStuff(medicinalStorageControls);
+            // DS775 C2: nhu save() o tren (dao.saveDrug): danh sach rong
+            // (live DB hien co 0 dong ton kho vat tu) thi bo qua
+            // dao.saveStuff, neu khong <foreach> rong tao "INSERT ...
+            // VALUES" khong tuple -> SQLSyntaxError 400 qua DS94. Nut
+            // vat tu o UI truoc day loi moi khi khong co vat tu ton kho.
+            if (!CollectionUtils.isEmpty(medicinalStorageControls)) {
+                this.dao.saveStuff(medicinalStorageControls);
+            }
         }
     }
 

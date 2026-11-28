@@ -178,6 +178,20 @@ public class SupplierOutboundDetailService extends CrudService<SupplierOutboundD
             if (d.getNumber() == null) {
                 throw new ServiceException("Số lượng xuất kho không được để trống");
             }
+            // DS775: chi tiet phai co dung mot loai (thuoc HOAC vat tu).
+            // Mapper SupplierOutboundDetailDao#insert dung 2 <choose>
+            // khong <otherwise> cho drug_id/stuff_id: ca hai deu set
+            // (id>0) -> 15 gia tri, ca hai deu trong -> 11 gia tri,
+            // trong khi khai 13 cot -> MySQL "Column count doesn't match
+            // value count" (400 qua DS94, mau DS774 saveStuff). UI chi
+            // gui mot ben co id>0 (ben kia id 0) nen duong that khong
+            // doi; chi chan API bia ca hai hoac khong co loai nao, truoc
+            // moi freeze (cung tx nen phieu rollback nhu cu).
+            boolean hasDrug = isPositiveId(d.getDrug() == null ? null : d.getDrug().getId());
+            boolean hasStuff = isPositiveId(d.getStuff() == null ? null : d.getStuff().getId());
+            if (hasDrug == hasStuff) {
+                throw new ServiceException("Chi tiết xuất kho phải có đúng một loại: thuốc hoặc vật tư");
+            }
             // DS33: freeze with the atomic guarded bump (occupy +N, surplus
             // untouched — surplus moves only at examine, DS32 invariant).
             // The old Java check (surplus >= N, then an unguarded bump)
@@ -191,6 +205,22 @@ public class SupplierOutboundDetailService extends CrudService<SupplierOutboundD
             }
 
             super.save(d);
+        }
+    }
+
+    /**
+     * DS775: mirror mapper <when test="drug != null and drug.id>0">
+     * (SupplierOutboundDetailDao#insert). Id la String snowflake nen
+     * parse long; chuoi rong / "0" / khong phai so deu coi nhu khong set.
+     */
+    private static boolean isPositiveId(String id) {
+        if (id == null || id.isEmpty()) {
+            return false;
+        }
+        try {
+            return Long.parseLong(id) > 0;
+        } catch (NumberFormatException e) {
+            return false;
         }
     }
 
