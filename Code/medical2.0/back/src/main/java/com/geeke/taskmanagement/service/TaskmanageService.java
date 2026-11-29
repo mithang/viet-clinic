@@ -423,6 +423,16 @@ public class TaskmanageService {
             if("0".equals(countId)){
                 // Z3f: update branch rewrites the task row + its executors.
                 checkTaskOwnership(task.getID());
+                // DS780: ghost id passed checkTaskOwnership (stored row
+                // null -> pass) and updatetaskexecutor() below deleted 0
+                // executors then savetaskexecutor() INSERTED executor
+                // rows for the ghost task id (orphan taskexecutor rows,
+                // probe C1: 200 + 1 row, no taskmanagement row). The
+                // update branch only ever rewrites an existing task
+                // (new tasks take the blank-ID branch), so require the
+                // row to exist first, same guard as delete()/release()
+                // (DS308 checkTaskExistsForWrite).
+                checkTaskExistsForWrite(task.getID());
                 // DS682: DS681 chi guard DUONG TAO; duong update nay ghi
                 // verbatim qua mapper `update` (SET taskname/taskdescribe
                 // khong <if>) nen {} / thieu ten / thieu mo ta xoa trang

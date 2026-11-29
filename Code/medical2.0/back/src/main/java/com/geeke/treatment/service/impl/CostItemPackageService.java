@@ -111,6 +111,21 @@ public class CostItemPackageService extends CrudService<CostItemPackageDao, Cost
             }
             if (StringUtils.isNotBlank(effectiveTarget)) {
                 checkCostItemCompany(effectiveTarget, tenantId, institution);
+                // DS780: ghost linked item -> 400. effectiveTarget is
+                // exactly the value save() below inserts as cost_item_id
+                // (new UI rows carry the picked cost_item id; edit rows
+                // are replaced by found.getCostItemId() above). Before,
+                // a ghost id passed checkCostItemCompany (lookup null ->
+                // 'cho qua', parity N3c) and save() inserted a package
+                // row with cost_item_id=ghost (orphan, probe E2). A
+                // non-blank id naming no cost_item has no legitimate
+                // use: new rows always carry a real picked item id,
+                // edit rows always match a stored package row.
+                if (StringUtils.isBlank(
+                        costItemDao.getCostItemCompanyId(effectiveTarget))) {
+                    throw new ServiceException(
+                            "Hạng mục con không tồn tại: " + effectiveTarget);
+                }
             }
         }
     }
