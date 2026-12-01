@@ -104,8 +104,18 @@
         </where>
     </select>
 
+    <!-- DS793: count DETAIL rows, not tolls. The tollDetailForm list
+         returns one row per recipel_detail (LEFT JOIN recipel_detail),
+         so COUNT(DISTINCT a.id) undercounted whenever a toll had >=2
+         detail rows: probe-proven 11 tolls / 22 detail rows, page.total
+         11 while 2 tail rows existed at offset 20 — the UI detail pager
+         (page-sizes [5,10,15,20], total = page.total) showed 1 page at
+         limit 20 and the tail rows were unreachable. COUNT(*) over the
+         same joins equals the list's row count: every join here is 1:1
+         (dict values are unique live, the rest join by PK), and the
+         list's extra dict joins cannot multiply rows on live data. -->
     <select id="formDetailCount" resultType="int">
-        SELECT COUNT(DISTINCT a.id) FROM toll_info a
+        SELECT COUNT(*) FROM toll_info a
         <include refid="tollInfoJoins"/>
         LEFT JOIN sys_user user ON user.id = medical.doctor_id
         LEFT JOIN clinic_office department ON department.id = user.department_id
