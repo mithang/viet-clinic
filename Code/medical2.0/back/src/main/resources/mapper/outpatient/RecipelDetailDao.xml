@@ -55,7 +55,14 @@
         LEFT JOIN recipel_info recipelInfo ON recipelInfo.id = a.recipel_info_id
         LEFT JOIN sys_dict_item westernMedicineUse ON westernMedicineUse.value = a.western_medicine_use
         LEFT JOIN sys_dict_item frequency ON frequency.value = a.frequency
-        LEFT JOIN sys_dict_item days ON days.name = a.days
+        <!-- DS794 C3: days.name has NO unique key (20 dup names live);
+             a duplicate name (live OR soft-deleted — this join had no
+             del_flag filter) multiplied the single-row get() into
+             TooManyResults -> 500 on GET /outpatient/recipelDetail/{id}
+             (probe: dup name '3' -> 500; soft-deleted dup still 500).
+             Join one deterministic row instead: live row first, oldest
+             first. Also stops listPage duplicating the detail row. -->
+        LEFT JOIN sys_dict_item days ON days.id = (SELECT d.id FROM sys_dict_item d WHERE d.name = a.days ORDER BY d.del_flag ASC, d.create_date ASC LIMIT 1)
         LEFT JOIN sys_dict_item chineseMedicineUse ON chineseMedicineUse.value = a.chinese_medicine_use
         LEFT JOIN sys_dict_item infuseUse ON infuseUse.value = a.infuse_use
         LEFT JOIN sys_dict_item skinTest ON skinTest.value = a.skin_test
