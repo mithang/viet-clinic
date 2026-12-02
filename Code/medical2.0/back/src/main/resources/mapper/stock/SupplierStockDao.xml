@@ -81,7 +81,16 @@
         LEFT JOIN sys_dict_item minUnit ON minUnit.value = stuff.min_unit
         LEFT JOIN sys_dict_item packUnit ON packUnit.value = stuff.pack_unit
         LEFT JOIN sys_dict_item stuffType ON stuffType.value = stuff.type
-        LEFT JOIN medicinal_storage_control storage ON storage.storage_id = a.id
+        <!-- DS796 K8: medicinal_storage_control.storage_id has NO unique
+             key (live dup groups exist only after seeding — 0 live); 2
+             live MSC rows on one storage_id multiplied the single-row
+             get() into TooManyResults -> 500 on GET
+             /stock/supplierStock/{id} (probe: 2nd MSC row -> 500) and
+             duplicated the row in getByStorageId list results. Join one
+             deterministic row instead: live row first, oldest first
+             (same rule as DS794 C3). Also stops listPage duplicating
+             the stock row. -->
+        LEFT JOIN medicinal_storage_control storage ON storage.id = (SELECT s.id FROM medicinal_storage_control s WHERE s.storage_id = a.id ORDER BY s.del_flag ASC, s.create_date ASC LIMIT 1)
     </sql>
     
     <select id="get" resultType="com.geeke.stock.entity.SupplierStock">

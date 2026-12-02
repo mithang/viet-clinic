@@ -11,7 +11,15 @@
     </sql>
     
     <sql id="administrativeDivisionJoins">
-        LEFT JOIN administrative_division parten ON parten.id = a.parten_id
+        <!-- DS796 K2: administrative_division.id has NO PK/UNIQUE key
+             (0 unique indexes); 2 rows sharing one id multiplied the
+             single-row get() into TooManyResults -> 500 on GET
+             /org/administrativeDivision/{child} via this parten join
+             (probe: dup id '01' -> 500). Join one deterministic row
+             instead (name, level, parten_id give a total order — the
+             table has no create_date). Also stops listPage duplicating
+             the child row. -->
+        LEFT JOIN administrative_division parten ON parten.id = (SELECT p.id FROM administrative_division p WHERE p.id = a.parten_id ORDER BY p.name ASC, p.level ASC, p.parten_id ASC LIMIT 1)
     </sql>
     
     <select id="get" resultType="com.geeke.org.entity.AdministrativeDivision">
@@ -20,6 +28,12 @@
         FROM administrative_division a
         <include refid="administrativeDivisionJoins"/>
         WHERE a.id = #{id}
+        <!-- DS796 K2 (base side): a.id itself is not unique, so 2 rows
+             sharing the requested id also multiplied get() into
+             TooManyResults -> 500 on GET /org/administrativeDivision/{id}
+             (probe: GET 01 after dup -> 500). Return one deterministic
+             row instead (same total order as the parten subquery). -->
+        ORDER BY a.name ASC, a.level ASC, a.parten_id ASC LIMIT 1
     </select>
     
     <select id="count" resultType="int">
