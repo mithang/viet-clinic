@@ -51,16 +51,17 @@
         o.id AS office
         FROM sys_user a
         LEFT JOIN org_department department ON department.id = a.department_id
-        left join sys_user_ext e on e.user_id = a.id
+        <!-- DS800: dedup sys_user_ext (user_id not unique; dup ext rows
+             duplicated users in /doctor) — one row/user; the query's own
+             e-filters pushed inside so no values mix across dup rows -->
+        left join (select user_id, max(office) as office, max(company_id) as company_id from sys_user_ext where del_flag = '0' and company_id = #{companyId} and job_type = #{jobType} group by user_id) e on e.user_id = a.id
         left join clinic_office o on o.name = e.office and o.company_id = e.company_id
         LEFT JOIN org_company company ON company.id = e.company_id
         <where>
             1=1
             AND a.id > 0
             AND a.del_flag = 0
-            AND e.del_flag = 0
             AND e.company_id = #{companyId}
-            AND e.job_type = #{jobType}
             AND a.is_locked = 0
             AND a.is_wxuser = "0"
         </where>
@@ -73,7 +74,9 @@
         FROM scheduling_data schd
         left join sys_user a on a.id =schd.userid and a.company_id =schd.company_id
         LEFT JOIN org_department department ON department.id = a.department_id
-        left join sys_user_ext e on e.user_id = a.id
+        <!-- DS800: dedup sys_user_ext, same pattern as getUserByCompanyIdAndJob
+             (no del_flag filter here, as before — this statement never had one) -->
+        left join (select user_id, max(office) as office, max(company_id) as company_id from sys_user_ext where company_id = #{companyId} and job_type = #{jobType} group by user_id) e on e.user_id = a.id
         left join clinic_office o on o.name = e.office and o.company_id = e.company_id
         LEFT JOIN org_company company ON company.id = e.company_id
         <where>
@@ -83,7 +86,6 @@
             and schd.schedulingtime =curdate()
             AND a.del_flag = 0
             AND e.company_id = #{companyId}
-            AND e.job_type = #{jobType}
             AND a.is_locked = 0
             AND a.is_wxuser = "0"
         </where>
@@ -103,7 +105,9 @@
         FROM scheduling_data schd
         left join sys_user a on a.id =schd.userid and a.company_id =schd.company_id
         LEFT JOIN org_department department ON department.id = a.department_id
-        left join sys_user_ext e on e.user_id = a.id
+        <!-- DS800: dedup sys_user_ext, same pattern as getUserByCompanyIdAndJob
+             (no del_flag filter here, as before — this statement never had one) -->
+        left join (select user_id, max(office) as office, max(company_id) as company_id from sys_user_ext where company_id = #{companyId} and job_type = #{jobType} group by user_id) e on e.user_id = a.id
         left join clinic_office o on o.name = e.office and o.company_id = e.company_id
         LEFT JOIN org_company company ON company.id = e.company_id
         <where>
@@ -113,7 +117,6 @@
             and schd.schedulingtime =curdate()
             AND a.del_flag = 0
             AND e.company_id = #{companyId}
-            AND e.job_type = #{jobType}
             AND a.is_locked = 0
             AND a.is_wxuser = "0"
         </where>
@@ -516,7 +519,9 @@
         o.id AS office
         FROM sys_user a
         LEFT JOIN org_department department ON department.id = a.department_id
-        left join sys_user_ext e on e.user_id = a.id
+        <!-- DS800: dedup sys_user_ext, same pattern as getUserByCompanyIdAndJob
+             (office filter pushed inside so /wxDoctor keeps per-office matching) -->
+        left join (select user_id, max(office) as office, max(company_id) as company_id from sys_user_ext where company_id = #{companyId} and job_type = #{job} and office = #{office} group by user_id) e on e.user_id = a.id
         left join clinic_office o on o.name = e.office and o.company_id = e.company_id
         LEFT JOIN org_company company ON company.id = e.company_id
         <where>
@@ -524,8 +529,6 @@
             AND a.id > 0
             AND a.del_flag = 0
             AND e.company_id = #{companyId}
-            AND e.job_type = #{job}
-            And e.office = #{office}
             AND a.is_locked = 0
             AND a.is_wxuser = "0"
         </where>

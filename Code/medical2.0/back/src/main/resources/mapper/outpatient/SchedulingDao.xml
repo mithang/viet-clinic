@@ -51,7 +51,10 @@
     </update>
     <select id="getpbuserlist" resultType="com.geeke.outpatient.entity.SchedulingDTO">
         select user_id userid,su.name username,sue.office ksname,o.id ksid ,count(sd.userid) pbsl  from sys_user su
-        inner join sys_user_ext sue on su.company_id =sue.company_id and su.id =sue.user_id
+        <!-- DS800: dedup sys_user_ext (user_id not unique; dup ext rows
+             inflated count(sd.userid) and split one user into 2 groups) —
+             one row/user, max(office) as in DS799 -->
+        inner join (select user_id, max(office) as office, max(company_id) as company_id from sys_user_ext group by user_id) sue on su.company_id =sue.company_id and su.id =sue.user_id
         left join scheduling_data sd on su.company_id =sd.company_id and su.id =sd.userid and sd.del_flag ='0'and sd.is_locked ='0'
         left join clinic_office o on o.name = sue.office and o.company_id = sue.company_id
         where
