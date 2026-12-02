@@ -610,7 +610,7 @@
         left join medical_record mr on mr.id=a.medical_id
         left join registration r on r.id = COALESCE(a.registration_fee_id, mr.registration_id) and r.status = 'registrationStatus_1'
         left join sys_user su on su.id=COALESCE(mr.doctor_id, r.doctor_id)
-        left join sys_user_ext sue on sue.user_id =su.id
+        left join (select user_id, max(office) as office from sys_user_ext group by user_id) sue on sue.user_id = su.id
         left join recipel_info ri on ri.id=a.recipel_id
         left join org_company oc on a.company_id =oc.id and oc.del_flag ='0'
         <where>
@@ -631,7 +631,7 @@
         left join medical_record mr on mr.id=a.medical_id
         left join registration r on r.id = a.registration_fee_id and r.status = 'registrationStatus_1'
         left join sys_user su on su.id=COALESCE(mr.doctor_id, r.doctor_id)
-        left join sys_user_ext sue on sue.user_id =su.id
+        left join (select user_id, max(office) as office from sys_user_ext group by user_id) sue on sue.user_id = su.id
         left join recipel_info ri on ri.id=a.recipel_id
         left join org_company oc on a.company_id =oc.id and oc.del_flag ='0'
         <where>
@@ -704,7 +704,7 @@
         left join medical_record mr on mr.id=a.medical_id
         left join registration r on r.id = COALESCE(a.registration_fee_id, mr.registration_id)
         left join sys_user su on su.id=COALESCE(mr.doctor_id, r.doctor_id)
-        left join sys_user_ext sue on sue.user_id =su.id
+        left join (select user_id, max(office) as office from sys_user_ext group by user_id) sue on sue.user_id = su.id
         left join drug drug on drug.id = rd.drug_stuff_id
         LEFT JOIN sys_dict_item dosisUnit ON dosisUnit.value = drug.dosis_unit
         LEFT JOIN sys_dict_item preparationUnit ON preparationUnit.value = drug.preparation_unit
@@ -773,7 +773,7 @@
         left join medical_record mr on mr.id=a.medical_id
         left join registration r on r.id = a.registration_fee_id
         left join sys_user su on su.id=COALESCE(mr.doctor_id, r.doctor_id)
-        left join sys_user_ext sue on sue.user_id =su.id
+        <!-- DS799: dropped unused sys_user_ext join (inflated sums on dup ext rows) -->
         left join recipel_info ri on ri.id=a.recipel_id
         left join org_company oc on a.company_id =oc.id and oc.del_flag ='0'
         <where>
@@ -795,7 +795,7 @@
         left join medical_record mr on mr.id=a.medical_id
         left join registration r on r.id = a.registration_fee_id
         left join sys_user su on su.id=COALESCE(mr.doctor_id, r.doctor_id)
-        left join sys_user_ext sue on sue.user_id =su.id
+        <!-- DS799: dropped unused sys_user_ext join (inflated sums on dup ext rows) -->
         left join recipel_info ri on ri.id=a.recipel_id
         left join org_company oc on a.company_id =oc.id and oc.del_flag ='0'
         <where>
@@ -822,7 +822,7 @@
         left join medical_record mr on mr.id=a.medical_id
         left join registration r on r.id = COALESCE(a.registration_fee_id, mr.registration_id)
         left join sys_user su on su.id=COALESCE(mr.doctor_id, r.doctor_id)
-        left join sys_user_ext sue on sue.user_id =su.id
+        <!-- DS799: dropped unused sys_user_ext join (inflated sums on dup ext rows) -->
         left join drug drug on drug.id = rd.drug_stuff_id
         LEFT JOIN sys_dict_item dosisUnit ON dosisUnit.value = drug.dosis_unit
         LEFT JOIN sys_dict_item preparationUnit ON preparationUnit.value = drug.preparation_unit
@@ -1698,7 +1698,7 @@
         left join medical_record mr on mr.id=a.medical_id
         left join registration r on r.id = COALESCE(a.registration_fee_id, mr.registration_id)
         left join sys_user su on su.id=COALESCE(mr.doctor_id, r.doctor_id)
-        left join sys_user_ext sue on sue.user_id =su.id
+        left join (select user_id, max(office) as office from sys_user_ext group by user_id) sue on sue.user_id = su.id
         left join drug drug on drug.id = rd.drug_stuff_id
         left join stuff stuff on stuff.id = rd.drug_stuff_id
         left join cost_item costItem on costItem.id = rd.drug_stuff_id
