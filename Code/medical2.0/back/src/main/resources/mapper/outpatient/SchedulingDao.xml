@@ -93,7 +93,10 @@
         left join sys_dict_item sdib on p.gender=sdib.value and sdib.del_flag ='0'
         left join sys_user su on a.company_id =su.company_id
         and a.department_id =su.department_id and a.doctor_id =su.id
-        left join sys_user_ext sue on su.company_id =sue.company_id and su.id =sue.user_id
+        <!-- DS801: dedup sys_user_ext (user_id not unique; dup ext rows
+             duplicated one registration into 2 listmx rows) — one row/user,
+             max(office) as in DS799/DS800 -->
+        left join (select user_id, max(office) as office, max(company_id) as company_id from sys_user_ext group by user_id) sue on su.company_id =sue.company_id and su.id =sue.user_id
         <where>
             a.del_flag='0' and a.overlook='0'
             and a.company_id =#{companyid} and a.subscribe_date is not null
