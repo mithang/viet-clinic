@@ -16,7 +16,14 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.servlet.http.HttpServletResponse;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+import java.time.format.SignStyle;
+import java.time.temporal.ChronoField;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -47,7 +54,77 @@ public class OutpatientLogService {
         return outpatientLogDao.getPatientCompanyId(patientId);
     }
 
+    // DS802 C1 (mau DS630 o SupplierStorageService): chi chap nhan cac
+    // dinh dang ngay ma MySQL chap nhan (yyyy-MM-dd (+ HH:mm[:ss]),
+    // yyyy/MM/dd, yyyy.MM.dd, ISO 'T', yyyyMMdd, thang/ngay 1-2 chu so).
+    // commons-lang3 DateUtils.parseDate khong dung duoc — no rollover
+    // lenient ("2026-13-40" van parse thanh 2027-02-09) nen gia tri hong
+    // van lot xuong MySQL 1525; java.time STRICT moi chan dung.
+    private static DateTimeFormatter dateFmt(String sep) {
+        return new DateTimeFormatterBuilder()
+                .appendValue(ChronoField.YEAR, 4)
+                .appendLiteral(sep)
+                .appendValue(ChronoField.MONTH_OF_YEAR, 1, 2, SignStyle.NOT_NEGATIVE)
+                .appendLiteral(sep)
+                .appendValue(ChronoField.DAY_OF_MONTH, 1, 2, SignStyle.NOT_NEGATIVE)
+                .toFormatter().withResolverStyle(ResolverStyle.STRICT);
+    }
+
+    private static DateTimeFormatter dateTimeFmt(String sep) {
+        return new DateTimeFormatterBuilder()
+                .appendValue(ChronoField.YEAR, 4)
+                .appendLiteral(sep)
+                .appendValue(ChronoField.MONTH_OF_YEAR, 1, 2, SignStyle.NOT_NEGATIVE)
+                .appendLiteral(sep)
+                .appendValue(ChronoField.DAY_OF_MONTH, 1, 2, SignStyle.NOT_NEGATIVE)
+                .appendLiteral(' ')
+                .appendValue(ChronoField.HOUR_OF_DAY, 1, 2, SignStyle.NOT_NEGATIVE)
+                .appendLiteral(':')
+                .appendValue(ChronoField.MINUTE_OF_HOUR, 1, 2, SignStyle.NOT_NEGATIVE)
+                .optionalStart().appendLiteral(':')
+                .appendValue(ChronoField.SECOND_OF_MINUTE, 1, 2, SignStyle.NOT_NEGATIVE)
+                .optionalEnd()
+                .parseDefaulting(ChronoField.SECOND_OF_MINUTE, 0)
+                .toFormatter().withResolverStyle(ResolverStyle.STRICT);
+    }
+
+    private static final DateTimeFormatter[] DATE_FORMATTERS = {
+            dateTimeFmt("-"), dateTimeFmt("/"), dateTimeFmt("."),
+            dateFmt("-"), dateFmt("/"), dateFmt("."),
+            DateTimeFormatter.ISO_LOCAL_DATE_TIME.withResolverStyle(ResolverStyle.STRICT),
+            DateTimeFormatter.BASIC_ISO_DATE.withResolverStyle(ResolverStyle.STRICT)
+    };
+
+    private static void checkDateParam(String value, String label) {
+        if (StringUtils.isBlank(value)) {
+            return;
+        }
+        String v = value.trim();
+        for (DateTimeFormatter f : DATE_FORMATTERS) {
+            try {
+                LocalDateTime.parse(v, f);
+                return;
+            } catch (DateTimeParseException ignored) {
+            }
+            try {
+                LocalDate.parse(v, f);
+                return;
+            } catch (DateTimeParseException ignored) {
+            }
+        }
+        throw new ServiceException("Ngày " + label + " không hợp lệ: " + value);
+    }
+
     public Page<OutpatientLog> listLog(OutpatientLogRc outpatientLogRc){
+        // DS802 C1: kssj/jssj la String tho tu body, mapper so sanh thang
+        // voi DATETIME (reception_end_date BETWEEN #{kssj} AND #{jssj}).
+        // Chuoi khong phai ngay lam MySQL nem 1525 -> UncategorizedSQLException;
+        // duong list (khong boc) ve 400 qua handler, nhung duong exportExcel
+        // boc moi exception thanh RuntimeException nen ve 500 (probe P2/P3).
+        // Fail-closed 400 truoc moi goi DAO, mau DS630 (STRICT, chi nhan
+        // cac dinh dang MySQL chap nhan). Trong/null giu nguyen.
+        checkDateParam(outpatientLogRc.getKssj(), "bắt đầu");
+        checkDateParam(outpatientLogRc.getJssj(), "kết thúc");
         // DS204: chan limit vuot tran 10000 / limit am / offset am
         // (PageRequest.MAX_PAGE_SIZE) — truoc day limit client di thang
         // vao LIMIT #{limit} o getOutpatientLog/getOutpatientlist khong
@@ -215,6 +292,10 @@ public class OutpatientLogService {
     }
 
     public void exportExcel(OutpatientLogRc outpatientLogRc, HttpServletResponse response) throws Exception {
+        // DS802 C1: xem checkDateParam o listLog — ngay sai ve 400 truoc
+        // khi xuong DAO, thay vi 500 qua lop boc RuntimeException o controller.
+        checkDateParam(outpatientLogRc.getKssj(), "bắt đầu");
+        checkDateParam(outpatientLogRc.getJssj(), "kết thúc");
         // DS204: export lay theo trang 10000 dong roi gop (DS203 pattern)
         // thay cho limit cua client — truoc day exportExcel dung
         // getOutpatientLog voi limit client nen limit=1000000 lay het bang

@@ -142,6 +142,12 @@ public class OutpatientLogController extends BaseController {
         forceSessionCompany(outpatientLogRc); // X1: body khong dieu khien tenant, nhu W2.
         try {
             outpatientLogService.exportExcel(outpatientLogRc,response);
+        } catch (ServiceException e) {
+            // DS802 C1: loi dau vao do service chan (vd ngay kssj/jssj sai)
+            // phai ve 400 qua ServiceException handler — khong boc thanh
+            // RuntimeException (se roi vao handler 500). Tien le
+            // DrugController:146 / StuffController:73.
+            throw e;
         } catch (Exception e) {
             logger.error("Xuất Nhật ký khám ngoại trú Thất bại", e);
             throw new RuntimeException(e);
