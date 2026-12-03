@@ -24,6 +24,9 @@ public interface OutpatientLogDao extends CrudDao<OutpatientLog> {
     String getPatientCompanyId(@Param("id") String id);
     List<OutpatientLog> getOutpatientLog(OutpatientLogRc outpatientLogRc);
 
+    /** DS804: tong so dong that (khong phan trang) cho listLog. */
+    int countOutpatientLog(OutpatientLogRc outpatientLogRc);
+
     /** Truy vấntất cảtập hợp */
     List<OutpatientLog> getOutpatientlist(OutpatientLogRc outpatientLogRc);
 

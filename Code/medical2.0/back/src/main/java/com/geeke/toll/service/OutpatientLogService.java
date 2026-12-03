@@ -135,8 +135,12 @@ public class OutpatientLogService {
         if (!outpatientLogRc.isValidOffset()) {
             throw new IllegalArgumentException("Invalid offset: " + outpatientLogRc.getOffset());
         }
-        List<OutpatientLog> list=outpatientLogDao.getOutpatientLog(outpatientLogRc);
-        int total=list.size();
+        // DS804: total la tong so dong THAT (count khong phan trang),
+        // khong phai list.size() (= page size, probe P5: limit=2 tra
+        // total 2/2/0 trong khi that co 4 dong). getOutpatientLog truoc
+        // day la ban sao y het getOutpatientlist va chi dung de dem —
+        // bo luon 1 truy van thua, chi goi count + getOutpatientlist.
+        int total = outpatientLogDao.countOutpatientLog(outpatientLogRc);
         List<OutpatientLog> list2=null;
         if(total>0){
             List<OutpatientLog> outpatientlist = outpatientLogDao.getOutpatientlist(outpatientLogRc);
