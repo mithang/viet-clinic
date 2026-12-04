@@ -60,6 +60,15 @@
                 a.morbidity_time= #{morbidityDate},
                 m.health_education= #{healthEducation}
         where a.id = #{id}
+        <!-- DS805: chi ghi luot kham + benh an con hieu luc — truoc day
+             UPDATE join khong loc del_flag nen ghi de ca registration da
+             xoa mem (probe C3f) va ca MR da xoa cua luot live (probe C3d,
+             multi-table UPDATE ghi het cac dong join duoc). Guard ton tai
+             o service (getRegistrationCompanyId, nay loc del_flag) chan
+             400 truoc; loc o day la phong thu chieu sau cho duong DAO
+             truc tiep. -->
+        and a.del_flag = '0'
+        and m.del_flag = '0'
     </update>
 
     <resultMap id="PatientRespVO" type="com.geeke.outpatient.entity.Patient">
@@ -142,12 +151,20 @@
                  inner join sys_user s on a.doctor_id = s.id
                  inner join org_company oc ON a.company_id = oc.id and oc.del_flag = '0'
         WHERE a.id = #{id}
+        <!-- DS805: chi doc luot kham con hieu luc — truoc day getLogs
+             khong loc a.del_flag (chi m.del_flag='0' tu DS617) nen
+             GET theo id tra ca registration da xoa mem (probe C2c). -->
+        and a.del_flag = '0'
         ORDER BY m.update_date DESC, m.id DESC LIMIT 1
     </select>
 
     <!-- X1: chỉ lấy company_id để kiểm tra sở hữu, không trả dữ liệu nghiệp vụ. -->
     <select id="getRegistrationCompanyId" parameterType="String" resultType="String">
-        select a.company_id from registration a where a.id = #{id}
+        <!-- DS805: chi luot kham con hieu luc — truoc day tra company ca
+             khi registration da xoa mem nen guard ton tai o updateLog
+             (service :180) cho qua + GET theo id khong chan (probe C3f);
+             tra null cho dong da xoa = nhu id khong ton tai. -->
+        select a.company_id from registration a where a.id = #{id} and a.del_flag = '0'
     </select>
 
     <select id="getPatientCompanyId" parameterType="String" resultType="String">

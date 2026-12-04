@@ -171,6 +171,10 @@ public class OutpatientLogService {
         // registration+patient+medical_record+sys_user nen dong dang ky
         // that nhung thieu patient/doctor van tra 0 rows hop le (vd.
         // registration seed chi co 1 dong, patient/doctor NULL).
+        // DS805: getRegistrationCompanyId nay chi tra company khi
+        // a.del_flag='0' nen dang ky da xoa mem cung 400 "khong ton tai"
+        // nhu id la (probe C3f); UPDATE cung loc a/m.del_flag='0' de
+        // khong ghi de dong da xoa neu goi DAO truc tiep (probe C3d).
         if (outpatientLogRc == null) {
             throw new ServiceException("Nhật ký khám ngoại trú không được để trống");
         }
