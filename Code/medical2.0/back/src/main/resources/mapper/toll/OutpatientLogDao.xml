@@ -70,10 +70,15 @@
              DS806: them p.del_flag='0' — truoc day UPDATE join khong loc
              benh nhan nen PUT len luot live van ghi de hang patient da
              xoa mem (probe C1f, name doi thanh DS806-UPD); guard benh
-             nhan o service chan 400 truoc, loc o day la phong thu sau. -->
+             nhan o service chan 400 truoc, loc o day la phong thu sau.
+             DS807: them s.del_flag='0' — truoc day UPDATE join khong loc
+             bac si nen PUT len luot live van ghi de hang sys_user da
+             xoa mem (probe C1g, name doi thanh DS807-DOC-UPD); guard bac
+             si o service chan 400 truoc, loc o day la phong thu sau. -->
         and a.del_flag = '0'
         and m.del_flag = '0'
         and p.del_flag = '0'
+        and s.del_flag = '0'
     </update>
 
     <resultMap id="PatientRespVO" type="com.geeke.outpatient.entity.Patient">
@@ -161,9 +166,12 @@
              GET theo id tra ca registration da xoa mem (probe C2c).
              DS806: them p.del_flag='0' — truoc day GET/list tra ca
              benh nhan da xoa mem khi registration + MR con live
-             (probe C1c/C1d). -->
+             (probe C1c/C1d).
+             DS807: them s.del_flag='0' — truoc day GET/list tra ca ten
+             bac si da xoa mem (probe C1d/C1e). -->
         and a.del_flag = '0'
         and p.del_flag = '0'
+        and s.del_flag = '0'
         ORDER BY m.update_date DESC, m.id DESC LIMIT 1
     </select>
 
@@ -194,6 +202,16 @@
         where a.id = #{id} and p.del_flag = '0'
     </select>
 
+    <!-- DS807: id bác sĩ của lượt khám, chỉ khi bác sĩ còn hiệu
+         lực — guard ở service updateLog: PUT lên lượt live nhưng bác
+         sĩ đã xóa mềm thì 400 thay vì ghi đè hàng sys_user đã xóa
+         (probe C1g); trả null = không có bác sĩ hiệu lực. -->
+    <select id="getLiveDoctorIdByRegistrationId" parameterType="String" resultType="String">
+        select s.id from registration a
+                 inner join sys_user s on a.doctor_id = s.id
+        where a.id = #{id} and s.del_flag = '0'
+    </select>
+
     <select id="getOutpatientLog" resultType="com.geeke.toll.entity.OutpatientLog" resultMap="OutpatientLogRespVO">
         select a.id,p.name,p.guardian_name,p.gender,p.age,a.nation,a.occupation,p.address,a.reception_end_date,a.source,
         a.blood_pressure,m.patient_tell,a.temperature,m.epidemic_disease,m.china_diagnose,m.western_diagnose,m.diagnose,a.infect_type,m.handling_situation,
@@ -208,10 +226,13 @@
              list tra ca registration da xoa mem (leak, probe P3) va
              total = list.size() = page size (probe P5).
              DS806: them p.del_flag='0' — truoc day list tra ca benh
-             nhan da xoa mem khi registration + MR con live (probe C1d). -->
+             nhan da xoa mem khi registration + MR con live (probe C1d).
+             DS807: them s.del_flag='0' — truoc day GET/list tra ca ten
+             bac si da xoa mem (probe C1d/C1e). -->
         and a.del_flag = '0'
         and m.del_flag = '0'
         and p.del_flag = '0'
+        and s.del_flag = '0'
         <if test=" jgid!=null and jgzt==1">and a.company_id =#{jgid}</if>
         <if test=" jgid==null and jgzt==1">and oc.parent_id in (select parent_id from org_company oc2 where
             id=#{companyId})
@@ -236,6 +257,7 @@
         and a.del_flag = '0'
         and m.del_flag = '0'
         and p.del_flag = '0'
+        and s.del_flag = '0'
         <if test=" jgid!=null and jgzt==1">and a.company_id =#{jgid}</if>
         <if test=" jgid==null and jgzt==1">and oc.parent_id in (select parent_id from org_company oc2 where
             id=#{companyId})
@@ -256,10 +278,12 @@
         inner join sys_user s on a.doctor_id = s.id
         inner join org_company oc ON a.company_id = oc.id and oc.del_flag ='0'
         <!-- DS804: xem ghi chu o getOutpatientLog — loc del_flag '0'.
-             DS806: them p.del_flag='0' (xem getOutpatientLog). -->
+             DS806: them p.del_flag='0' (xem getOutpatientLog).
+             DS807: them s.del_flag='0' (xem getOutpatientLog). -->
         and a.del_flag = '0'
         and m.del_flag = '0'
         and p.del_flag = '0'
+        and s.del_flag = '0'
         <if test=" jgid!=null and jgzt==1">and a.company_id =#{jgid}</if>
         <if test=" jgid==null and jgzt==1">and oc.parent_id in (select parent_id from org_company oc2 where
             id=#{companyId})

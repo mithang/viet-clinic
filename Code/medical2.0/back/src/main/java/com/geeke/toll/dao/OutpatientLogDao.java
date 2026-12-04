@@ -25,6 +25,9 @@ public interface OutpatientLogDao extends CrudDao<OutpatientLog> {
 
     /** DS806: id bệnh nhân của lượt khám, chỉ khi bệnh nhân còn hiệu lực — guard updateLog. */
     String getLivePatientIdByRegistrationId(@Param("id") String id);
+
+    /** DS807: id bác sĩ của lượt khám, chỉ khi bác sĩ còn hiệu lực — guard updateLog. */
+    String getLiveDoctorIdByRegistrationId(@Param("id") String id);
     List<OutpatientLog> getOutpatientLog(OutpatientLogRc outpatientLogRc);
 
     /** DS804: tong so dong that (khong phan trang) cho listLog. */

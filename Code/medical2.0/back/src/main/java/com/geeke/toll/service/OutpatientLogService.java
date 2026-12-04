@@ -192,6 +192,14 @@ public class OutpatientLogService {
         if (outpatientLogDao.getLivePatientIdByRegistrationId(outpatientLogRc.getId()) == null) {
             throw new ServiceException("Bệnh nhân không tồn tại");
         }
+        // DS807: guard bác sĩ — PUT lên lượt live nhưng bác sĩ đã
+        // xóa mềm trước đây ghi đè hàng sys_user đã xóa (probe C1g);
+        // getLiveDoctorIdByRegistrationId chỉ trả id khi s.del_flag='0'
+        // nên bác sĩ đã xóa cũng 400 như không tồn tại; UPDATE cũng
+        // lọc s.del_flag='0' (phòng thủ sau).
+        if (outpatientLogDao.getLiveDoctorIdByRegistrationId(outpatientLogRc.getId()) == null) {
+            throw new ServiceException("Bác sĩ không tồn tại");
+        }
         // DS485: chan sex gia mao ngoai mien truoc khi ghi —
         // mapper updateLog ghi thang p.gender = #{sex} len patient,
         // bypass hoan toan guard DS403 cua
