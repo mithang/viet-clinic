@@ -184,6 +184,14 @@ public class OutpatientLogService {
         if (outpatientLogDao.getRegistrationCompanyId(outpatientLogRc.getId()) == null) {
             throw new ServiceException("Đăng ký khám không tồn tại");
         }
+        // DS806: guard benh nhan — PUT len luot live nhung benh nhan da
+        // xoa mem truoc day ghi de hang patient da xoa (probe C1f);
+        // getLivePatientIdByRegistrationId chi tra id khi p.del_flag='0'
+        // nen benh nhan da xoa cung 400 nhu khong ton tai; UPDATE cung
+        // loc p.del_flag='0' (phong thu sau).
+        if (outpatientLogDao.getLivePatientIdByRegistrationId(outpatientLogRc.getId()) == null) {
+            throw new ServiceException("Bệnh nhân không tồn tại");
+        }
         // DS485: chan sex gia mao ngoai mien truoc khi ghi —
         // mapper updateLog ghi thang p.gender = #{sex} len patient,
         // bypass hoan toan guard DS403 cua

@@ -66,9 +66,14 @@
              multi-table UPDATE ghi het cac dong join duoc). Guard ton tai
              o service (getRegistrationCompanyId, nay loc del_flag) chan
              400 truoc; loc o day la phong thu chieu sau cho duong DAO
-             truc tiep. -->
+             truc tiep.
+             DS806: them p.del_flag='0' — truoc day UPDATE join khong loc
+             benh nhan nen PUT len luot live van ghi de hang patient da
+             xoa mem (probe C1f, name doi thanh DS806-UPD); guard benh
+             nhan o service chan 400 truoc, loc o day la phong thu sau. -->
         and a.del_flag = '0'
         and m.del_flag = '0'
+        and p.del_flag = '0'
     </update>
 
     <resultMap id="PatientRespVO" type="com.geeke.outpatient.entity.Patient">
@@ -153,8 +158,12 @@
         WHERE a.id = #{id}
         <!-- DS805: chi doc luot kham con hieu luc — truoc day getLogs
              khong loc a.del_flag (chi m.del_flag='0' tu DS617) nen
-             GET theo id tra ca registration da xoa mem (probe C2c). -->
+             GET theo id tra ca registration da xoa mem (probe C2c).
+             DS806: them p.del_flag='0' — truoc day GET/list tra ca
+             benh nhan da xoa mem khi registration + MR con live
+             (probe C1c/C1d). -->
         and a.del_flag = '0'
+        and p.del_flag = '0'
         ORDER BY m.update_date DESC, m.id DESC LIMIT 1
     </select>
 
@@ -168,7 +177,21 @@
     </select>
 
     <select id="getPatientCompanyId" parameterType="String" resultType="String">
-        select a.company_id from patient a where a.id = #{id}
+        <!-- DS806: chi benh nhan con hieu luc — truoc day tra company ca
+             khi patient da xoa mem nen guard tenant o getPoverty cho qua
+             + getPoverty tra du lieu cua benh nhan da xoa (probe C2d);
+             tra null cho dong da xoa = nhu id khong ton tai. -->
+        select a.company_id from patient a where a.id = #{id} and a.del_flag = '0'
+    </select>
+
+    <!-- DS806: id benh nhan cua luot kham, chi khi benh nhan con hieu
+         luc — guard o service updateLog: PUT len luot live nhung benh
+         nhan da xoa mem thi 400 thay vi ghi de hang patient da xoa
+         (probe C1f); tra null = khong co benh nhan hieu luc. -->
+    <select id="getLivePatientIdByRegistrationId" parameterType="String" resultType="String">
+        select p.id from registration a
+                 inner join patient p on a.patient_id = p.id
+        where a.id = #{id} and p.del_flag = '0'
     </select>
 
     <select id="getOutpatientLog" resultType="com.geeke.toll.entity.OutpatientLog" resultMap="OutpatientLogRespVO">
@@ -183,9 +206,12 @@
         <!-- DS804: chi hien luot kham + benh an con hieu luc — truoc day
              getOutpatientLog/getOutpatientlist khong loc del_flag nen
              list tra ca registration da xoa mem (leak, probe P3) va
-             total = list.size() = page size (probe P5). -->
+             total = list.size() = page size (probe P5).
+             DS806: them p.del_flag='0' — truoc day list tra ca benh
+             nhan da xoa mem khi registration + MR con live (probe C1d). -->
         and a.del_flag = '0'
         and m.del_flag = '0'
+        and p.del_flag = '0'
         <if test=" jgid!=null and jgzt==1">and a.company_id =#{jgid}</if>
         <if test=" jgid==null and jgzt==1">and oc.parent_id in (select parent_id from org_company oc2 where
             id=#{companyId})
@@ -209,6 +235,7 @@
         inner join org_company oc ON a.company_id = oc.id and oc.del_flag ='0'
         and a.del_flag = '0'
         and m.del_flag = '0'
+        and p.del_flag = '0'
         <if test=" jgid!=null and jgzt==1">and a.company_id =#{jgid}</if>
         <if test=" jgid==null and jgzt==1">and oc.parent_id in (select parent_id from org_company oc2 where
             id=#{companyId})
@@ -228,9 +255,11 @@
         inner join medical_record m on a.id = m.registration_id
         inner join sys_user s on a.doctor_id = s.id
         inner join org_company oc ON a.company_id = oc.id and oc.del_flag ='0'
-        <!-- DS804: xem ghi chu o getOutpatientLog — loc del_flag '0'. -->
+        <!-- DS804: xem ghi chu o getOutpatientLog — loc del_flag '0'.
+             DS806: them p.del_flag='0' (xem getOutpatientLog). -->
         and a.del_flag = '0'
         and m.del_flag = '0'
+        and p.del_flag = '0'
         <if test=" jgid!=null and jgzt==1">and a.company_id =#{jgid}</if>
         <if test=" jgid==null and jgzt==1">and oc.parent_id in (select parent_id from org_company oc2 where
             id=#{companyId})
@@ -247,6 +276,10 @@
         select a.card, ph.number
         from patient a
                  inner join poor_households ph on a.card = ph.number
+        <!-- DS806: chi benh nhan con hieu luc — truoc day co ho ngheo cua
+             benh nhan da xoa mem van gan co cho dong log co cung so giay
+             to o listLog. -->
+        where a.del_flag = '0'
     </select>
 
     <select id="getPoverty" parameterType="String" resultMap="PatientRespVO">
@@ -254,5 +287,9 @@
         from patient a
                  inner join poor_households ph on a.card = ph.number
         WHERE a.id = #{id}
+        <!-- DS806: chi benh nhan con hieu luc — truoc day getPoverty tra
+             ca benh nhan da xoa mem (probe C2d); guard getPatientCompanyId
+             cung loc del_flag nen id da xoa = nhu khong ton tai. -->
+        and a.del_flag = '0'
     </select>
 </mapper>
