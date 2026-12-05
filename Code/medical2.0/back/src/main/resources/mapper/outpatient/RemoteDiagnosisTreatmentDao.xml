@@ -59,6 +59,11 @@
         FROM remote_diagnosis a
         <include refid="patientJoins"/>
         WHERE a.id = #{id}
+        <!-- DS812: dong gate da xoa mem thi tra null (mau DS620 o
+             getRegistrationId cung file); cac caller deu null-safe
+             (400 o addRecipel/saveAdd/saveRecipelInfoEvtTo, data null
+             o getById, emptyList o MedicalRecordController.getByOrder). -->
+        and a.del_flag = '0'
     </select>
 
     <select id="getRegistrationId" resultType="com.geeke.outpatient.entity.RemoteDiagnosisTreatment">

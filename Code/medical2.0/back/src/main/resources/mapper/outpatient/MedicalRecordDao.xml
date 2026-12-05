@@ -755,6 +755,13 @@
             left join medical_record mr on a.id = mr.registration_id
             left join patient p on a.patient_id = p.id
         WHERE a.id = #{registration}
+        <!-- DS812: loc dong da xoa mem o ca 3 ben (mau DS811): luot kham /
+             benh an / benh nhan da xoa thi tra list rong thay vi ro ten +
+             chan doan. WHERE (khong phai ON) vi LEFT JOIN khong loc thi
+             van tra dong voi ten benh nhan + chan doan. -->
+        AND a.del_flag = '0'
+        AND mr.del_flag = '0'
+        AND p.del_flag = '0'
         <!-- T2 (a): loc tenant session; session rong thi khong them dieu
              kien de luong noi bo khong session giu hanh vi cu. -->
         <if test="companyId != null and companyId != '' and companyId != 'null'">
